@@ -50,6 +50,15 @@
     <string name="replace">Replace</string>
     <string name="replace_purify">Replacement</string>
     <string name="replace_purify_desc">Configure replacement rules</string>
+    <string name="plugin_manage">Plugins</string>
+    <string name="plugin_manage_desc">Manage plugins (e.g. search keyword filter)</string>
+    <string name="plugin_list">Installed plugins (tap = enable/disable, long-press = settings)</string>
+    <string name="plugin_edit_keywords">Edit search keyword filter</string>
+    <string name="plugin_edit_keywords_desc">Books matching any keyword are filtered from search results</string>
+    <string name="plugin_import">Import plugin</string>
+    <string name="plugin_import_desc">Paste plugin JSON to add or overwrite a plugin</string>
+    <string name="plugin_delete">Delete plugin</string>
+    <string name="plugin_delete_desc">Delete a custom plugin (built-in plugins cannot be deleted)</string>
     <string name="not_available">Not available now</string>
     <string name="enable">Enable</string>
     <string name="replace_purify_search">Search Replacement</string>

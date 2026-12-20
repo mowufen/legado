@@ -2,6 +2,7 @@ package io.legado.app.ui.config
 
 import android.os.Bundle
 import android.view.Menu
+import android.view.MenuItem
 import androidx.activity.viewModels
 import androidx.appcompat.widget.SearchView
 import androidx.fragment.app.Fragment
@@ -9,6 +10,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.PreferenceGroup
 import io.legado.app.ui.main.my.MyFragment.MyPreferenceFragment
+import io.legado.app.ui.main.my.PluginManageFragment
 import io.legado.app.R
 import io.legado.app.base.VMBaseActivity
 import io.legado.app.constant.EventBus
@@ -32,6 +34,7 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
             ConfigTag.COVER_CONFIG -> replaceFragment<CoverConfigFragment>(configTag)
             ConfigTag.COVER_FONT_CONFIG -> replaceFragment<CoverFontConfigFragment>(configTag)
             ConfigTag.WELCOME_CONFIG -> replaceFragment<WelcomeConfigFragment>(configTag)
+            ConfigTag.PLUGIN_CONFIG -> replaceFragment<PluginManageFragment>(configTag)
             else -> finish()
         }
     }
@@ -42,6 +45,11 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
     }
 
     override fun onCompatCreateOptionsMenu(menu: Menu): Boolean {
+        // 插件管理页：右上角只有溢出菜单（导入插件 / 删除插件），与其它页面操作风格一致
+        if (intent.getStringExtra("configTag") == ConfigTag.PLUGIN_CONFIG) {
+            menuInflater.inflate(R.menu.plugin_manage, menu)
+            return true
+        }
         menuInflater.inflate(R.menu.search_view, menu)
         (menu.findItem(R.id.menu_search).actionView as SearchView).apply {
             queryHint = getString(R.string.search)
@@ -55,6 +63,24 @@ class ConfigActivity : VMBaseActivity<ActivityConfigBinding, ConfigViewModel>() 
             })
         }
         return super.onCompatCreateOptionsMenu(menu)
+    }
+
+    override fun onCompatOptionsItemSelected(item: MenuItem): Boolean {
+        if (intent.getStringExtra("configTag") == ConfigTag.PLUGIN_CONFIG) {
+            val pluginFragment = supportFragmentManager
+                .findFragmentById(R.id.configFrameLayout) as? PluginManageFragment
+            when (item.itemId) {
+                R.id.action_import_plugin -> {
+                    pluginFragment?.importPluginByPaste()
+                    return true
+                }
+                R.id.action_delete_plugin -> {
+                    pluginFragment?.showDeletePluginList()
+                    return true
+                }
+            }
+        }
+        return super.onCompatOptionsItemSelected(item)
     }
 
     inline fun <reified T : Fragment> replaceFragment(configTag: String) {

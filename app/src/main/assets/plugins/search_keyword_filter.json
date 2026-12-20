@@ -1,0 +1,11 @@
+{
+  "id": "search_keyword_filter",
+  "name": "搜索关键词屏蔽",
+  "version": "1.1.1",
+  "author": "内置",
+  "description": "搜索结果中过滤掉书名/简介含屏蔽词的条目（每条屏蔽词可单独选择屏蔽范围）",
+  "enabled": true,
+  "config": "{\"keywords\": []}",
+  "settings": "{\"title\": \"屏蔽词设置\", \"fields\": [{\"type\": \"keywordList\", \"key\": \"keywords\", \"label\": \"屏蔽词\", \"hint\": \"输入关键词后点「添加」（或直接点「确定」，输入框里的也算已添加）；长按条目可删除；每条关键词单独勾选屏蔽范围（默认书名+简介都屏蔽）\", \"flags\": [{\"key\": \"name\", \"label\": \"书名\", \"default\": true}, {\"key\": \"intro\", \"label\": \"简介\", \"default\": true}], \"input\": \"single\", \"deleteGesture\": \"longPress\", \"confirmDelete\": true}]}",
+  "code": "// 搜索关键词屏蔽插件（内置 v1.1.1）\n// 钩子: onSearchResult(books, keyword, config) -> 过滤后的 books\n// config: { \"keywords\": [ {\"word\":\"屏蔽词\",\"name\":true,\"intro\":true}, ... ] }\n//   word  = 屏蔽词\n//   name  = 是否匹配书名（缺省/true 表示屏蔽）\n//   intro = 是否匹配简介（缺省/true 表示屏蔽）\n//   兼容旧格式: keywords 里的纯字符串按 name+intro 都屏蔽处理\nfunction onSearchResult(books, keyword, config) {\n    var keywords = (config && config.keywords) || [];\n    if (!keywords.length) { return books; }\n    var out = [];\n    for (var i = 0; i < books.length; i++) {\n        var b = books[i];\n        var hit = false;\n        for (var k = 0; k < keywords.length && !hit; k++) {\n            var item = keywords[k];\n            var w = \"\", useName = true, useIntro = true;\n            if (typeof item === \"string\") {\n                w = item;\n            } else if (item && typeof item === \"object\") {\n                w = item.word;\n                useName = item.name !== false;\n                useIntro = item.intro !== false;\n            } else {\n                continue;\n            }\n            w = String(w || \"\").replace(/^\\s+|\\s+$/g, \"\").toLowerCase();\n            if (!w) { continue; }\n            if (useName && String(b.name || \"\").toLowerCase().indexOf(w) >= 0) {\n                hit = true;\n                break;\n            }\n            if (useIntro && String(b.intro || \"\").toLowerCase().indexOf(w) >= 0) {\n                hit = true;\n                break;\n            }\n        }\n        if (!hit) { out.push(b); }\n    }\n    return out;\n}\n"
+}

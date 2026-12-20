@@ -1,0 +1,246 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: transparent; }
+  body {
+    padding: 10px 14px 18px;
+    font: 14px/1.5 -apple-system, "Noto Sans SC", "PingFang SC", sans-serif;
+    color: #1c1c1e;
+  }
+  body.dark { color: #e6e6e6; }
+  .hint { font-size: 12px; opacity: .62; margin: 0 0 10px; }
+  .addrow { display: flex; gap: 8px; }
+  input[type=text] {
+    flex: 1; min-width: 0; padding: 9px 10px; font-size: 14px;
+    border-radius: 8px; border: 1px solid rgba(128,128,128,.45);
+    background: transparent; color: inherit; outline: none;
+  }
+  button {
+    font-size: 14px; padding: 9px 14px; border-radius: 8px;
+    border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit;
+  }
+  button.primary { background: #3f7fff; border-color: #3f7fff; color: #fff; }
+  .list { margin-top: 8px; }
+  .row {
+    display: flex; align-items: center; gap: 4px; padding: 9px 0;
+    border-bottom: 1px solid rgba(128,128,128,.18);
+  }
+  .row .word {
+    flex: 1; min-width: 0; overflow-wrap: anywhere;
+    user-select: none; -webkit-user-select: none;
+  }
+  .row label {
+    display: flex; align-items: center; gap: 3px; font-size: 13px;
+    white-space: nowrap; padding-left: 4px;
+  }
+  .row input[type=checkbox] { width: 16px; height: 16px; accent-color: #3f7fff; margin: 0; }
+  .empty { font-size: 12px; opacity: .6; padding: 10px 0; }
+  .footer { margin-top: 12px; display: flex; justify-content: flex-end; }
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .mask.show { display: flex; }
+  .dialog {
+    background: #fff; color: #1c1c1e; border-radius: 12px;
+    padding: 16px 16px 8px; max-width: 320px; width: 100%;
+    box-shadow: 0 6px 24px rgba(0,0,0,.22);
+  }
+  body.dark .dialog { background: #2b2b2d; color: #e6e6e6; }
+  .dialog p { margin: 0 0 14px; font-size: 14px; overflow-wrap: anywhere; }
+  .dialog .btns { display: flex; justify-content: flex-end; gap: 8px; padding-bottom: 8px; }
+  .dialog .danger { color: #ff4d4f; border-color: rgba(255,77,79,.5); }
+</style>
+</head>
+<body>
+<div class="hint">输入关键词后点「添加」（或直接点「保存」，输入框里的也算已添加）；长按关键词可删除；每条关键词单独勾选屏蔽范围（默认书名+简介都屏蔽）</div>
+<div class="addrow">
+  <input type="text" id="kw" placeholder="输入一个关键词" autocomplete="off" enterkeyhint="done">
+  <button id="addBtn" class="primary">添加</button>
+</div>
+<div class="list" id="list"></div>
+<div class="footer"><button id="saveBtn" class="primary">保存</button></div>
+<div class="mask" id="mask">
+  <div class="dialog">
+    <p id="confirmText"></p>
+    <div class="btns">
+      <button id="cancelDel">取消</button>
+      <button id="okDel" class="danger">删除</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var B = window.LegadoPlugin;
+  try {
+    if (B && B.isNightTheme && B.isNightTheme()) document.body.classList.add('dark');
+  } catch (e) {}
+
+  var cfg = {};
+  try {
+    cfg = JSON.parse((B && B.getConfig && B.getConfig()) || '{}') || {};
+  } catch (e) { cfg = {}; }
+
+  var keywords = [];
+  function findWord(w) {
+    for (var i = 0; i < keywords.length; i++) if (keywords[i].word === w) return i;
+    return -1;
+  }
+  (cfg.keywords || []).forEach(function (it) {
+    var w = '', nm = true, itr = true;
+    if (typeof it === 'string') {
+      w = it;
+    } else if (it && typeof it === 'object') {
+      w = it.word || '';
+      nm = it.name !== false;
+      itr = it.intro !== false;
+    }
+    w = String(w).trim();
+    if (w && findWord(w) < 0) keywords.push({ word: w, name: nm, intro: itr });
+  });
+
+  function toast(msg) {
+    try {
+      if (B && B.toast) { B.toast(msg); return; }
+    } catch (e) {}
+    // 桌面浏览器预览时的回退
+    try { window.alert(msg); } catch (e) {}
+  }
+
+  var listEl = document.getElementById('list');
+  var mask = document.getElementById('mask');
+  var confirmText = document.getElementById('confirmText');
+  var pendingWord = null;
+
+  function render() {
+    listEl.textContent = '';
+    if (!keywords.length) {
+      var empty = document.createElement('div');
+      empty.className = 'empty';
+      empty.textContent = '暂无关键词（在上方输入后点「添加」）';
+      listEl.appendChild(empty);
+      return;
+    }
+    keywords.forEach(function (k) {
+      var row = document.createElement('div');
+      row.className = 'row';
+
+      var word = document.createElement('span');
+      word.className = 'word';
+      word.textContent = k.word;
+      bindLongPress(word, k);
+      row.appendChild(word);
+
+      row.appendChild(makeFlag(k, 'name', '书名'));
+      row.appendChild(makeFlag(k, 'intro', '简介'));
+      listEl.appendChild(row);
+    });
+  }
+
+  function makeFlag(k, key, label) {
+    var wrap = document.createElement('label');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = k[key] !== false;
+    cb.addEventListener('change', function () { k[key] = cb.checked; });
+    wrap.appendChild(cb);
+    wrap.appendChild(document.createTextNode(label));
+    return wrap;
+  }
+
+  var pressTimer = null;
+  function cancelPress() {
+    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
+  }
+  function bindLongPress(el, k) {
+    function start(ev) {
+      cancelPress();
+      pressTimer = setTimeout(function () {
+        pressTimer = null;
+        openConfirm(k.word);
+      }, 550);
+    }
+    if (window.PointerEvent) {
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', cancelPress);
+      el.addEventListener('pointercancel', cancelPress);
+      el.addEventListener('pointerleave', cancelPress);
+      el.addEventListener('pointermove', cancelPress);
+    } else {
+      el.addEventListener('touchstart', start, { passive: true });
+      el.addEventListener('touchend', cancelPress);
+      el.addEventListener('touchcancel', cancelPress);
+      el.addEventListener('touchmove', cancelPress);
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', cancelPress);
+      el.addEventListener('mouseleave', cancelPress);
+    }
+  }
+
+  function openConfirm(word) {
+    pendingWord = word;
+    confirmText.textContent = '确定删除「' + word + '」？';
+    mask.classList.add('show');
+  }
+  document.getElementById('cancelDel').addEventListener('click', function () {
+    pendingWord = null;
+    mask.classList.remove('show');
+  });
+  document.getElementById('okDel').addEventListener('click', function () {
+    var i = findWord(pendingWord);
+    if (i >= 0) keywords.splice(i, 1);
+    pendingWord = null;
+    mask.classList.remove('show');
+    render();
+  });
+
+  var input = document.getElementById('kw');
+  function addFromInput() {
+    var raw = input.value || '';
+    var parts = raw.split(/[\r\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!parts.length) return 0;
+    var added = 0;
+    parts.forEach(function (w) {
+      if (findWord(w) < 0) { keywords.push({ word: w, name: true, intro: true }); added++; }
+    });
+    input.value = '';
+    render();
+    if (!added) toast('「' + parts[0] + '」已在列表中');
+    return added;
+  }
+  document.getElementById('addBtn').addEventListener('click', addFromInput);
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' || ev.keyCode === 13) {
+      ev.preventDefault();
+      addFromInput();
+    }
+  });
+
+  document.getElementById('saveBtn').addEventListener('click', function () {
+    // 输入框里还没点「添加」的也算已添加（addFromInput 会把输入框并入 keywords）
+    addFromInput();
+    cfg.keywords = keywords.map(function (k) {
+      return { word: k.word, name: !!k.name, intro: !!k.intro };
+    });
+    delete cfg.fields;
+    try {
+      if (B && B.saveConfig) {
+        B.saveConfig(JSON.stringify(cfg));
+      } else {
+        toast('预览：' + JSON.stringify(cfg.keywords));
+      }
+    } catch (e) {
+      toast('保存失败：' + e);
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

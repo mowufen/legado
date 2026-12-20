@@ -48,6 +48,15 @@
     <string name="replace_purify">替换管理</string>
     <string name="custom_export_section">自定义Epub导出章节</string>
     <string name="replace_purify_desc">管理替换规则</string>
+    <string name="plugin_manage">插件</string>
+    <string name="plugin_manage_desc">管理插件（搜索关键词屏蔽等）</string>
+    <string name="plugin_list">已安装插件（点击=启用/停用，长按=设置）</string>
+    <string name="plugin_edit_keywords">编辑搜索屏蔽词</string>
+    <string name="plugin_edit_keywords_desc">书名/作者/分类/简介含任一屏蔽词的搜索结果会被过滤</string>
+    <string name="plugin_import">导入插件</string>
+    <string name="plugin_import_desc">粘贴插件 JSON，可新增或覆盖已有插件</string>
+    <string name="plugin_delete">删除插件</string>
+    <string name="plugin_delete_desc">删除自定义插件（内置插件不可删除）</string>
     <string name="not_available">暂无</string>
     <string name="enable">启用</string>
     <string name="replace_purify_search">替换管理-搜索</string>

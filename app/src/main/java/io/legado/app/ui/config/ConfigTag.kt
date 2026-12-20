@@ -10,5 +10,6 @@ object ConfigTag {
     const val COVER_CONFIG = "coverConfig"
     const val COVER_FONT_CONFIG = "coverFontConfig"
     const val WELCOME_CONFIG = "welcomeConfig"
+    const val PLUGIN_CONFIG = "pluginConfig"
 
 }

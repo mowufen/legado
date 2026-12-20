@@ -201,11 +201,6 @@ class BackupConfigFragment : PreferenceFragment(),
         return false
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
-    }
-
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences?, key: String?) {
         when (key) {
             PreferKey.autoBackup, PreferKey.autoBackupWebDav, PreferKey.autoBackupIntervalDays -> updateAutoBackupSummary()
@@ -213,7 +208,7 @@ class BackupConfigFragment : PreferenceFragment(),
             PreferKey.webDavUrl,
             PreferKey.webDavAccount,
             PreferKey.webDavPassword,
-            PreferKey.webDavDir -> listView.post {
+            PreferKey.webDavDir -> listView?.post {
                 upPreferenceSummary(key, appCtx.getPrefString(key))
                 viewModel.upWebDavConfig()
             }
@@ -634,7 +629,7 @@ class BackupConfigFragment : PreferenceFragment(),
                     items = names
                 ) { _, index ->
                     if (index in 0 until names.size) {
-                        listView.post {
+                        listView?.post {
                             restoreWebDav(names[index])
                         }
                     }
@@ -670,6 +665,9 @@ class BackupConfigFragment : PreferenceFragment(),
     }
 
     override fun onDestroyView() {
+        // 视图销毁后不再响应偏好变更: 恢复备份/重建页面时 fragment 实例可能被复用,
+        // 此时 listView 已为 null, 继续注册会导致 NPE (View.post on null)
+        preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
         lanBackupJob?.cancel()
         lanBackupDialog?.dismiss()
         lanBackupSession?.close()

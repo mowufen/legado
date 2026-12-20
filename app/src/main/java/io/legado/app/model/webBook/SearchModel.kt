@@ -8,6 +8,7 @@ import io.legado.app.data.entities.BookSourcePart
 import io.legado.app.data.entities.SearchBook
 import io.legado.app.exception.NoStackTraceException
 import io.legado.app.help.config.AppConfig
+import io.legado.app.help.plugin.PluginManager
 import io.legado.app.ui.book.search.SearchScope
 import io.legado.app.utils.getPrefBoolean
 import io.legado.app.utils.mapParallelSafe
@@ -119,7 +120,9 @@ class SearchModel(private val scope: CoroutineScope, private val callBack: CallB
                         progress.completeOne()
                     }
                 }
-            }.onEach { items ->
+            }.onEach { rawItems ->
+                // 插件钩子：搜索关键词屏蔽等；返回过滤后的列表
+                val items = PluginManager.filterSearchBooks(key, rawItems)
                 for (book in items) {
                     book.releaseHtmlData()
                 }

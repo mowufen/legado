@@ -7,6 +7,7 @@ import io.legado.app.api.controller.BookController
 import io.legado.app.api.controller.BookSourceController
 import io.legado.app.api.controller.BookSourceCheckController
 import io.legado.app.api.controller.HttpLogController
+import io.legado.app.api.controller.PluginController
 import io.legado.app.api.controller.ReplaceRuleController
 import io.legado.app.api.controller.ReviewController
 import io.legado.app.api.controller.RssSourceController
@@ -107,6 +108,9 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                                 "/saveReplaceRule" -> ReplaceRuleController.saveRule(postData)
                                 "/deleteReplaceRule" -> ReplaceRuleController.delete(postData)
                                 "/testReplaceRule" -> ReplaceRuleController.testRule(postData)
+                                "/savePlugin" -> PluginController.savePlugin(postData)
+                                "/deletePlugin" -> PluginController.deletePlugin(postData)
+                                "/testPlugin" -> PluginController.testPlugin(postData)
                                 else -> null
                             }
                         }
@@ -155,6 +159,7 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
                             "/getRssSource" -> RssSourceController.getSource(parameters)
                             "/getRssSources" -> RssSourceController.sources
                             "/getReplaceRules" -> ReplaceRuleController.allRules
+                            "/getPlugins" -> PluginController.plugins
                             else -> null
                         }
                     }
@@ -260,6 +265,8 @@ class HttpServer(port: Int) : NanoHTTPD(port) {
             "/saveReplaceRule",
             "/deleteReplaceRule",
             "/testReplaceRule",
+            // 插件调试接口（/savePlugin /deletePlugin /testPlugin）不要求访问令牌，
+            // 方便直接通过 Web 服务调试插件；仅在开启 Web 服务的可信局域网内可用
             "/openLegacyReview",
             "/runLegacyReview",
         )

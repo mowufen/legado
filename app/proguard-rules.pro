@@ -64,6 +64,13 @@
 # HighlightStyle is serialized outside data.entities; keep nested enum names for Gson.
 -keep class io.legado.app.help.HighlightStyle { *; }
 -keep class io.legado.app.help.HighlightStyle$** { *; }
+# 插件系统: PluginInfo 由 Gson 反射读写插件 JSON, 字段不可被 R8 删除/改名/常量折叠
+# (否则 code 等字段会被当成常量, 导入自定义插件与 Web 接口都会失效)
+-keep class io.legado.app.help.plugin.PluginManager$PluginInfo { *; }
+-keep class io.legado.app.help.plugin.PluginManager { *; }
+-keepclassmembers class io.legado.app.ui.main.my.PluginSettingsBridge {
+    @android.webkit.JavascriptInterface <methods>;
+}
 # hutool-core hutool-crypto
 -keep class
 !cn.hutool.core.util.RuntimeUtil,

@@ -129,9 +129,10 @@ class OtherConfigFragment : PreferenceFragment(),
         listView.setEdgeEffectColor(primaryColor)
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
+    override fun onDestroyView() {
+        // 视图销毁后不再响应偏好变更, 避免 fragment 被复用重建时操作已为空的 listView
         preferenceManager.sharedPreferences?.unregisterOnSharedPreferenceChangeListener(this)
+        super.onDestroyView()
     }
 
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
@@ -278,15 +279,15 @@ class OtherConfigFragment : PreferenceFragment(),
             }
 
             PreferKey.showDiscovery, PreferKey.showRss -> postEvent(EventBus.NOTIFY_MAIN, true)
-            PreferKey.language -> listView.postDelayed(1000) {
+            PreferKey.language -> listView?.postDelayed(1000) {
                 appCtx.restart()
             }
 
-            PreferKey.userAgent -> listView.post {
+            PreferKey.userAgent -> listView?.post {
                 upPreferenceSummary(PreferKey.userAgent, AppConfig.userAgent)
             }
 
-            PreferKey.checkSource -> listView.post {
+            PreferKey.checkSource -> listView?.post {
                 upPreferenceSummary(PreferKey.checkSource, CheckSource.summary)
             }
 
